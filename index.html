@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LBRB Compliance Management Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandBlue: '#1E40AF',     /* Royal Blue Primary */
+                        brandOrange: '#EA580C',   /* Vibrant Orange Accent */
+                        brandSlate: '#0F172A',    /* Deep Navy Slate for high contrast */
+                        brandGrayBg: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-area { width: 100% !important; max-width: 100% !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+            table { page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-brandGrayBg text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <div id="auth-screen" class="fixed inset-0 z-50 bg-brandSlate flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200 transition-all duration-300">
+            <div class="p-8 bg-gradient-to-br from-brandSlate to-slate-900 text-white text-center relative">
+                <div class="absolute top-4 right-4 bg-brandBlue text-[10px] font-bold px-2 py-0.5 rounded tracking-wide">SECURE ACCESS</div>
+                <div class="bg-brandBlue w-14 h-14 rounded-xl mx-auto flex items-center justify-center text-white font-extrabold text-2xl shadow-lg shadow-brandBlue/30 mb-3">LBRB</div>
+                <h2 id="auth-title" class="text-xl font-bold tracking-tight">Compliance Governance Hub</h2>
+                <p id="auth-subtitle" class="text-xs text-slate-400 mt-1">Please log in to access enterprise records matrix.</p>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="p-8 space-y-4 bg-white">
+                <div id="form-error-msg" class="hidden text-xs font-semibold text-red-600 bg-red-50 p-3 rounded-lg border border-red-200 flex items-center space-x-2">
+                    <i class="fa-solid fa-circle-exclamation"></i> <span id="error-text">Authentication failure details.</span>
+                </div>
+
+                <div id="field-fullname" class="hidden transition-all duration-200">
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Full Corporate Name</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs"><i class="fa-solid fa-user"></i></span>
+                        <input type="text" id="auth-fullname" placeholder="Alex Mercer" class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:border-brandBlue focus:ring-1 focus:ring-brandBlue bg-slate-50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Corporate Email Address</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs"><i class="fa-solid fa-envelope"></i></span>
+                        <input type="email" id="auth-email" required placeholder="admin@lbrb-compliance.com" class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:border-brandBlue focus:ring-1 focus:ring-brandBlue bg-slate-50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Security Access Key</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" id="auth-password" required placeholder="••••••••••••" class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:border-brandBlue focus:ring-1 focus:ring-brandBlue bg-slate-50">
+                    </div>
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full bg-brandBlue hover:bg-blue-800 text-white font-semibold text-xs py-2.5 rounded-lg transition shadow-md shadow-brandBlue/20 flex items-center justify-center space-x-2 mt-2">
+                    <span>AUTHENTICATE RECOGNITION</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </button>
+
+                <p class="text-center text-xs text-slate-500 pt-2 border-t border-slate-100 font-medium">
+                    <span id="toggle-prompt-text">Don't have a secure workspace profile?</span>
+                    <button type="button" onclick="toggleAuthState()" id="toggle-auth-action" class="text-brandOrange hover:underline font-bold ml-1">Create Account</button>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <div id="portal-shell" class="hidden flex-1 flex flex-col min-h-screen">
+        
+        <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shadow-sm no-print">
+            <div class="flex items-center space-x-3">
+                <div class="bg-brandBlue p-2.5 rounded-lg text-white font-bold tracking-wider text-xl shadow-md shadow-brandBlue/20">LBRB</div>
+                <div>
+                    <h1 class="text-lg font-bold text-brandSlate tracking-tight">COMPLIANCE DEPARTMENT</h1>
+                    <p class="text-xs text-slate-500 font-medium tracking-wide">Enterprise Compliance Governance Hub &bull; 2026 Matrix</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button onclick="triggerGlobalPrint()" class="bg-gradient-to-r from-brandOrange to-orange-700 text-white font-semibold text-xs px-4 py-2.5 rounded-lg shadow-md shadow-brandOrange/20 hover:opacity-95 transition flex items-center space-x-2">
+                    <i class="fa-solid fa-print"></i> <span>PRINT COMPLIANCE AUDIT</span>
+                </button>
+                <div class="h-8 w-px bg-slate-200"></div>
+                <div class="flex items-center space-x-3 text-slate-600">
+                    <div class="text-right">
+                        <p id="user-display-name" class="text-xs font-bold text-brandSlate">Administrator</p>
+                        <p id="user-display-role" class="text-[10px] text-slate-400 font-medium tracking-tight">Active Compliance Assessor</p>
+                    </div>
+                    <button onclick="executeLogout()" class="bg-slate-100 hover:bg-red-50 hover:text-red-600 p-2 rounded-lg text-slate-500 text-xs transition shadow-sm" title="Sign Out Session">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden">
+            <aside class="w-64 bg-brandSlate text-slate-300 flex flex-col justify-between shadow-xl no-print">
+                <div class="py-6 px-4">
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-4">Core Workspaces</p>
+                    <nav class="space-y-1.5">
+                        <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition bg-brandBlue text-white">
+                            <i class="fa-solid fa-chart-pie w-5"></i><span>Executive Summary</span>
+                        </button>
+                        <button onclick="switchTab('lease')" id="tab-btn-lease" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                            <i class="fa-solid fa-file-contract w-5"></i><span>Lease Contracts</span>
+                        </button>
+                        <button onclick="switchTab('brm')" id="tab-btn-brm" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                            <i class="fa-solid fa-gavel w-5"></i><span>Board Resolutions</span>
+                        </button>
+                        <button onclick="switchTab('manuals')" id="tab-btn-manuals" class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+                            <i class="fa-solid fa-book-bookmark w-5"></i><span>Operations Manuals</span>
+                        </button>
+                    </nav>
+                </div>
+                <div class="p-4 border-t border-slate-800 text-[11px] text-slate-500 font-medium">
+                    <i class="fa-solid fa-shield-halved text-brandBlue mr-1"></i> Securing System Records
+                </div>
+            </aside>
+
+            <main id="main-content-panel" class="flex-1 p-8 overflow-y-auto print-area">
+                
+                <div id="section-dashboard" class="tab-content space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+                        <h2 class="text-xl font-bold text-brandSlate">Institutional Compliance Status</h2>
+                        <p class="text-sm text-slate-500">System overview tracking current regulatory targets across administrative branches, units, and board actions.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div onclick="switchTab('lease')" class="bg-white border-l-4 border-brandBlue rounded-xl p-6 shadow-sm flex items-center justify-between cursor-pointer hover:bg-slate-50 transition">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Lease Coverage</p>
+                                <h3 id="dash-lease-count" class="text-2xl font-bold text-brandSlate mt-1">2 Branches / 75 BLUs</h3>
+                                <span class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full mt-2 inline-block">100% Onboarded</span>
+                            </div>
+                            <i class="fa-solid fa-building text-3xl text-slate-200"></i>
+                        </div>
+                        <div onclick="switchTab('lease')" class="bg-white border-l-4 border-brandOrange rounded-xl p-6 shadow-sm flex items-center justify-between cursor-pointer hover:bg-slate-50 transition">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Action Required</p>
+                                <h3 id="dash-expiry-count" class="text-2xl font-bold text-brandSlate mt-1">28 Contracts</h3>
+                                <span class="text-xs bg-orange-50 text-brandOrange font-semibold px-2 py-0.5 rounded-full mt-2 inline-block">Nearing Expiration Matrix</span>
+                            </div>
+                            <i class="fa-solid fa-clock text-3xl text-slate-200"></i>
+                        </div>
+                        <div onclick="switchTab('brm')" class="bg-white border-l-4 border-purple-600 rounded-xl p-6 shadow-sm flex items-center justify-between cursor-pointer hover:bg-slate-50 transition">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Board Resolutions</p>
+                                <h3 id="dash-brm-count" class="text-2xl font-bold text-brandSlate mt-1">127 Rows</h3>
+                                <span class="text-xs bg-purple-50 text-purple-700 font-semibold px-2 py-0.5 rounded-full mt-2 inline-block">Chronological Matrix Lock</span>
+                            </div>
+                            <i class="fa-solid fa-gavel text-3xl text-slate-200"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-lease" class="tab-content hidden space-y-4">
+                    <!-- 2 Months Prior Expiration Alert Box Banner -->
+                    <div id="lease-expiration-banner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 px-5 py-4 rounded-xl flex items-start space-x-3 shadow-sm no-print">
+                        <div class="bg-amber-100 p-2 rounded-lg text-amber-700 flex items-center justify-center">
+                            <i class="fa-solid fa-clock-rotate-left text-base"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="text-xs font-bold uppercase tracking-wide text-amber-950 mb-0.5">Critical Action Required: Imminent Lease Expirations (Within 2 Months)</h4>
+                            <p id="lease-expiration-list" class="text-xs font-medium text-amber-800 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-slate-200 p-4 rounded-xl shadow-sm no-print">
+                        <div>
+                            <h2 class="text-lg font-bold text-brandSlate">Compliance Testing - Contract of Lease Matrix</h2>
+                            <p class="text-xs text-slate-500">Real-time dynamic tracking for Core Branches and Branch-Lite Units (BLUs).</p>
+                        </div>
+                        <div class="flex items-center space-x-3 self-end md:self-auto">
+                            <div class="relative min-w-[280px]">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 text-xs">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </span>
+                                <input type="text" id="search-lease" oninput="executeLeasePipeline()" placeholder="Search branches, lessors, addresses..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:border-brandBlue focus:bg-white transition">
+                            </div>
+                            <button onclick="openNewLeaseModal()" class="bg-brandOrange hover:bg-orange-700 text-white font-semibold text-xs px-4 py-2 rounded-lg shadow-sm transition flex items-center space-x-1 whitespace-nowrap">
+                                <i class="fa-plus fa-solid"></i> <span>Log Lease Contract</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500 tracking-wider select-none">
+                                        <th onclick="toggleLeaseSort('name')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Branch / BLU <span id="sort-icon-lease-name" class="ml-1 text-slate-300"></span></th>
+                                        <th onclick="toggleLeaseSort('lessor')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Lessor <span id="sort-icon-lease-lessor" class="ml-1 text-slate-300"></span></th>
+                                        <th onclick="toggleLeaseSort('terms')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Terms <span id="sort-icon-lease-terms" class="ml-1 text-slate-300"></span></th>
+                                        <th onclick="toggleLeaseSort('effectivity')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Effectivity <span id="sort-icon-lease-effectivity" class="ml-1 text-slate-300"></span></th>
+                                        <th onclick="toggleLeaseSort('expiration')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Expiration <span id="sort-icon-lease-expiration" class="ml-1 text-slate-300"></span></th>
+                                        <th onclick="toggleLeaseSort('address')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Address <span id="sort-icon-lease-address" class="ml-1 text-slate-300"></span></th>
+                                        <th onclick="toggleLeaseSort('status')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Status <span id="sort-icon-lease-status" class="ml-1 text-slate-300"></span></th>
+                                        <th class="py-3 px-4 text-center no-print">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lease-table-body" class="text-xs font-medium text-slate-700 divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-brm" class="tab-content hidden space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-slate-200 p-4 rounded-xl shadow-sm no-print">
+                        <div>
+                            <h2 class="text-lg font-bold text-brandSlate">Board Resolution Monitoring Ledger</h2>
+                            <p class="text-xs text-slate-500">Strict chronological indexing architecture & direct intakes workflow.</p>
+                        </div>
+                        <div class="flex items-center space-x-3 self-end md:self-auto">
+                            <div class="relative min-w-[240px]">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 text-xs">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </span>
+                                <input type="text" id="search-brm" oninput="executeBrmPipeline()" placeholder="Search resolution content..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:border-brandBlue focus:bg-white transition">
+                            </div>
+                            <button onclick="openNewBrmModal()" class="bg-brandOrange hover:bg-orange-700 text-white font-semibold text-xs px-4 py-2 rounded-lg shadow-sm transition flex items-center space-x-1 whitespace-nowrap">
+                                <i class="fa-plus fa-solid"></i> <span>Log Board Resolution</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500 tracking-wider select-none">
+                                        <th onclick="toggleBrmSort('brNo')" class="py-3 px-4 w-28 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Index <span id="sort-icon-brm-brNo" class="ml-1 text-slate-300"></span></th>
+                                        <th onclick="toggleBrmSort('title')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Resolution Title <span id="sort-icon-brm-title" class="ml-1 text-slate-300"></span></th>
+                                        <th onclick="toggleBrmSort('dateReceived')" class="py-3 px-4 w-36 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Date Received <span id="sort-icon-brm-dateReceived" class="ml-1 text-slate-300"></span></th>
+                                        <th onclick="toggleBrmSort('remarks')" class="py-3 px-4 w-40 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">System Remarks <span id="sort-icon-brm-remarks" class="ml-1 text-slate-300"></span></th>
+                                        <th class="py-3 px-4 text-center no-print w-48">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="brm-table-body" class="text-xs font-medium text-slate-700 divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-manuals" class="tab-content hidden space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-slate-200 p-4 rounded-xl shadow-sm no-print">
+                        <div>
+                            <h2 class="text-lg font-bold text-brandSlate">Regulatory & Operations Manuals Section</h2>
+                            <p class="text-xs text-slate-500">Intake workflow management ledger for functional internal policies.</p>
+                        </div>
+                        <div class="flex items-center space-x-3 self-end md:self-auto">
+                            <div class="relative min-w-[240px]">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 text-xs">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </span>
+                                <input type="text" id="search-manuals" oninput="executeManualsPipeline()" placeholder="Search handbook names..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:border-brandBlue focus:bg-white transition">
+                            </div>
+                            <button onclick="openNewManualModal()" class="bg-brandOrange hover:bg-orange-700 text-white font-semibold text-xs px-4 py-2 rounded-lg shadow-sm transition flex items-center space-x-1 whitespace-nowrap">
+                                <i class="fa-plus fa-solid"></i> <span>Log Received Manual</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500 tracking-wider select-none">
+                                    <th onclick="toggleManualsSort('title')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Manual / Document Title <span id="sort-icon-manuals-title" class="ml-1 text-slate-300"></span></th>
+                                    <th onclick="toggleManualsSort('dateReceived')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Date Received <span id="sort-icon-manuals-dateReceived" class="ml-1 text-slate-300"></span></th>
+                                    <th onclick="toggleManualsSort('version')" class="py-3 px-4 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">Operational Version <span id="sort-icon-manuals-version" class="ml-1 text-slate-300"></span></th>
+                                    <th class="py-3 px-4 text-center no-print">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="manuals-table-body" class="text-xs font-medium text-slate-700 divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <div id="viewer-drawer" class="fixed inset-y-0 right-0 w-[450px] bg-white shadow-2xl border-l border-slate-200 transform translate-x-full transition-transform duration-300 z-50 no-print flex flex-col">
+        <div class="p-4 border-b border-slate-200 bg-brandSlate text-white flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-file-invoice text-brandBlue"></i>
+                <h3 class="text-sm font-bold tracking-tight">Active Compliance File Viewer</h3>
+            </div>
+            <button onclick="closeViewer()" class="text-slate-400 hover:text-white text-sm"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-6 flex-1 flex flex-col justify-between space-y-4 overflow-y-auto">
+            <div class="space-y-3 flex-1 flex flex-col">
+                <span class="text-[10px] font-bold text-brandOrange bg-orange-50 px-2 py-0.5 rounded uppercase tracking-wider inline-block self-start">Active Resource Stream</span>
+                <h4 id="viewer-title" class="text-base font-bold text-brandSlate">Document Name</h4>
+                <div id="viewer-meta" class="text-xs text-slate-500 space-y-1 bg-slate-50 p-3 rounded-lg border border-slate-100"></div>
+                
+                <div class="pt-2">
+                    <p class="text-xs font-semibold text-slate-600 mb-1">Attached Hyperlink Frame</p>
+                    <div id="viewer-link-display" class="text-xs p-2.5 rounded bg-slate-50 border border-slate-100 font-medium">None</div>
+                </div>
+
+                <div class="pt-2 flex-1 flex flex-col">
+                    <p class="text-xs font-semibold text-slate-600 mb-1.5">Document Inline Stream Preview</p>
+                    <div id="viewer-preview-container" class="flex-1 min-h-[300px] border border-slate-200 rounded-xl overflow-hidden bg-slate-100 flex items-center justify-center"></div>
+                </div>
+            </div>
+            
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex items-center space-x-2 text-[11px] text-slate-500">
+                <i class="fa-solid fa-info-circle text-brandBlue"></i>
+                <p id="viewer-file-status">No Large Binary Stream Cached</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button id="viewer-print-btn" class="bg-brandBlue hover:bg-blue-800 text-white text-xs font-semibold py-2.5 rounded-lg transition shadow-md shadow-brandBlue/10"><i class="fa-solid fa-print mr-1"></i> Print Component</button>
+                <button onclick="closeViewer()" class="bg-brandSlate hover:opacity-90 text-white text-xs font-semibold py-2.5 rounded-lg transition">Dismiss Panel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden no-print">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden border border-slate-200">
+            <div class="bg-brandSlate p-4 text-white flex items-center justify-between">
+                <h3 id="modal-heading" class="text-sm font-bold tracking-tight">Modify Information Entity</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 space-y-4" id="modal-fields-container"></div>
+            <div class="bg-slate-50 px-6 py-3 border-t border-slate-200 flex items-center justify-end space-x-3">
+                <button onclick="closeModal()" class="text-xs text-slate-500 hover:text-slate-700 font-semibold">Cancel Actions</button>
+                <button id="modal-save-btn" class="bg-brandOrange hover:bg-orange-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow-md shadow-brandOrange/10">Commit & Save Data</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isLoginState = true; 
+        let activeObjectURL = null;
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            initializeDefaultUserRegistry();
+            evaluateSessionToken();
+            await initLargeFileIndexedDB();
+            initializeDataEngines();
+            executeLeasePipeline();
+            executeBrmPipeline();
+            executeManualsPipeline();
+            updateDashboardCounters();
+        });
+
+        // --- INDEXEDDB STORAGE ENGINE ---
+        let fileDatabaseRef = null;
+
+        function initLargeFileIndexedDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open("LBRB_LargeFilesStore", 1);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains("binaryBlobs")) {
+                        db.createObjectStore("binaryBlobs");
+                    }
+                };
+                request.onsuccess = (e) => {
+                    fileDatabaseRef = e.target.result;
+                    resolve();
+                };
+                request.onerror = (e) => {
+                    console.error("IndexedDB startup error:", e.target.error);
+                    reject(e.target.error);
+                };
+            });
+        }
+
+        function saveBinaryBlobToIndexedDB(recordId, fileBlob) {
+            return new Promise((resolve, reject) => {
+                if (!fileDatabaseRef) return reject("IndexedDB uninitialized");
+                const transaction = fileDatabaseRef.transaction("binaryBlobs", "readwrite");
+                const store = transaction.objectStore("binaryBlobs");
+                store.put(fileBlob, recordId);
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error);
+            });
+        }
+
+        function getBinaryBlobFromIndexedDB(recordId) {
+            return new Promise((resolve, reject) => {
+                if (!fileDatabaseRef) return resolve(null);
+                const transaction = fileDatabaseRef.transaction("binaryBlobs", "readonly");
+                const store = transaction.objectStore("binaryBlobs");
+                const request = store.get(recordId);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // --- ACCOUNT IDENTITY LAYER ---
+        function initializeDefaultUserRegistry() {
+            if (!localStorage.getItem('LBRB_USER_REGISTRY')) {
+                const defaultRegistry = [{ email: 'admin@lbrb-compliance.com', password: 'password123', name: 'Lead Administrator' }];
+                localStorage.setItem('LBRB_USER_REGISTRY', JSON.stringify(defaultRegistry));
+            }
+        }
+
+        function evaluateSessionToken() {
+            const activeSession = localStorage.getItem('LBRB_ACTIVE_SESSION');
+            const authScreen = document.getElementById('auth-screen');
+            const portalShell = document.getElementById('portal-shell');
+
+            if (activeSession) {
+                const userData = JSON.parse(activeSession);
+                document.getElementById('user-display-name').innerText = userData.name;
+                authScreen.classList.add('hidden');
+                portalShell.classList.remove('hidden');
+            } else {
+                authScreen.classList.remove('hidden');
+                portalShell.classList.add('hidden');
+            }
+        }
+
+        // --- LEASE NOTIFICATION CALCULATOR ---
+        function runLeaseExpirationCheck() {
+            const systemToday = new Date('2026-06-15');
+            const systemTwoMonthsAhead = new Date('2026-06-15');
+            systemTwoMonthsAhead.setMonth(systemTwoMonthsAhead.getMonth() + 2);
+
+            const urgentLeases = leaseData.filter(item => {
+                if (!item.expiration) return false;
+                const expirationDate = new Date(item.expiration);
+                return expirationDate >= systemToday && expirationDate <= systemTwoMonthsAhead;
+            });
+
+            const bannerEl = document.getElementById('lease-expiration-banner');
+            const listEl = document.getElementById('lease-expiration-list');
+
+            if (urgentLeases.length > 0) {
+                bannerEl.classList.remove('hidden');
+                listEl.innerHTML = `The following records are within the critical 2-month renewal window: ` + 
+                    urgentLeases.map(l => `<span class="bg-amber-200/60 font-bold px-1.5 py-0.5 rounded text-amber-950 whitespace-nowrap inline-block my-0.5 mr-1">${l.name} (${l.expiration})</span>`).join(' ');
+            } else {
+                bannerEl.classList.add('hidden');
+            }
+        }
+
+        function toggleAuthState() {
+            isLoginState = !isLoginState;
+            const title = document.getElementById('auth-title');
+            const subtitle = document.getElementById('auth-subtitle');
+            const nameField = document.getElementById('field-fullname');
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const promptText = document.getElementById('toggle-prompt-text');
+            const actionBtn = document.getElementById('toggle-auth-action');
+            const errorBar = document.getElementById('form-error-msg');
+
+            errorBar.classList.add('hidden');
+            document.getElementById('auth-form').reset();
+
+            if (isLoginState) {
+                title.innerText = "Compliance Governance Hub";
+                subtitle.innerText = "Please log in to access enterprise records matrix.";
+                nameField.classList.add('hidden');
+                document.getElementById('auth-fullname').removeAttribute('required');
+                submitBtn.innerText = "AUTHENTICATE RECOGNITION";
+                promptText.innerText = "Don't have a secure workspace profile?";
+                actionBtn.innerText = "Create Account";
+            } else {
+                title.innerText = "Create Identity Profile";
+                subtitle.innerText = "Register corporate credentials onto system node.";
+                nameField.classList.remove('hidden');
+                document.getElementById('auth-fullname').setAttribute('required', 'true');
+                submitBtn.innerText = "PROVISION SYSTEM IDENTITY";
+                promptText.innerText = "Already registered in system manifest?";
+                actionBtn.innerText = "Log In";
+            }
+        }
+
+        function handleAuthSubmit(event) {
+            event.preventDefault();
+            const email = document.getElementById('auth-email').value.trim().toLowerCase();
+            const password = document.getElementById('auth-password').value;
+            const errorBar = document.getElementById('form-error-msg');
+            const errorText = document.getElementById('error-text');
+
+            let registry = JSON.parse(localStorage.getItem('LBRB_USER_REGISTRY') || '[]');
+
+            if (isLoginState) {
+                const profileMatch = registry.find(u => u.email === email && u.password === password);
+                if (profileMatch) {
+                    errorBar.classList.add('hidden');
+                    localStorage.setItem('LBRB_ACTIVE_SESSION', JSON.stringify(profileMatch));
+                    evaluateSessionToken();
+                } else {
+                    errorText.innerText = "Invalid credentials. Verify your access key combination.";
+                    errorBar.classList.remove('hidden');
+                }
+            } else {
+                const name = document.getElementById('auth-fullname').value.trim();
+                const accountExists = registry.some(u => u.email === email);
+
+                if (accountExists) {
+                    errorText.innerText = "This email address is already registered.";
+                    errorBar.classList.remove('hidden');
+                    return;
+                }
+
+                const newIdentity = { email, password, name };
+                registry.push(newIdentity);
+                localStorage.setItem('LBRB_USER_REGISTRY', JSON.stringify(registry));
+                localStorage.setItem('LBRB_ACTIVE_SESSION', JSON.stringify(newIdentity));
+                toggleAuthState(); 
+                evaluateSessionToken();
+            }
+        }
+
+        function executeLogout() {
+            localStorage.removeItem('LBRB_ACTIVE_SESSION');
+            closeViewer();
+            closeModal();
+            evaluateSessionToken();
+        }
+
+        // --- DASHBOARD DATA ENGINES ---
+        let currentTab = 'dashboard';
+        let leaseData = [];
+        let brmData = [];
+        let manualsData = [];
+
+        let leaseSortConfig = { key: 'name', asc: true };
+        let brmSortConfig = { key: 'brNo', asc: true };
+        let manualsSortConfig = { key: 'title', asc: true };
+
+        let leaseFilterValue = '';
+        let brmFilterValue = '';
+        let manualsFilterValue = '';
+
+        let temporaryBlobObject = null;
+        let temporaryFileName = "";
+
+        function initializeDataEngines() {
+            if (localStorage.getItem('LBRB_LEASE_DB')) {
+                leaseData = JSON.parse(localStorage.getItem('LBRB_LEASE_DB'));
+            } else {
+                const branches = [
+                    { name: "MAASIN BRANCH", lessor: "VICENTE PERLAS & VICKI PERLAS", terms: "5 years", effectivity: "2023-08-01", expiration: "2028-07-31", address: "Taft St., Maasin, Iloilo", status: "RENEWED" },
+                    { name: "ILOILO CITY BRANCH", lessor: "NARCISO E. BRAGANZA", terms: "2 years", effectivity: "2025-05-01", expiration: "2027-04-30", address: "Gov. Fermin Caram St. Maria Clara, Iloilo City", status: "RENEWED" }
+                ];
+                const blus = [
+                    { name: "Ajuy Branch-Lite Unit", lessor: "JANE ASONG", terms: "1 year", effectivity: "2026-02-01", expiration: "2027-01-31", address: "Brgy. Poblacion Ajuy, Iloilo", status: "RENEWED" },
+                    { name: "Alimodian Branch-Lite Unit", lessor: "MA . CHERRYL A.. GARILLOS", terms: "1 YEAR", effectivity: "2025-09-01", expiration: "2026-08-30", address: "Lot 778 Pt. A Amparo St. Alimodian", status: "NEARLY EXPIRE" },
+                    { name: "Altavas Branch-Lite Unit", lessor: "ARLENE VICTORIANO", terms: "1 YEAR", effectivity: "2026-06-01", expiration: "2027-05-31", address: "SITIO TUGBUNGAN POBLACION ALTAVAS", status: "RENEWED" },
+                    { name: "Anilao Branch-Lite Unit", lessor: "ROSELLE BUYCO", terms: "1 year", effectivity: "2025-11-01", expiration: "2026-10-31", address: "Lot 107, Lopez Jaena, Anilao, Iloilo", status: "RENEWED" },
+                    { name: "Arevalo Branch-Lite Unit", lessor: "JERRY G. GERONA", terms: "1 YEAR", effectivity: "2026-03-01", expiration: "2027-02-28", address: "LOPERZ SUBD. DOLUNAN AREVALO", status: "RENEWED" },
+                    { name: "Bacolod City South Branch-Lite Unit", lessor: "DANNY G JOLIPA", terms: "6 MONTHS", effectivity: "2026-02-16", expiration: "2026-08-15", address: "BRGY SINGCANG AIRPORT, BACOLOD CITY", status: "NEARLY EXPIRE" },
+                    { name: "Balasan Branch-Lite Unit", lessor: "RAFAEL OBLIGAR", terms: "1 year", effectivity: "2025-11-01", expiration: "2026-10-31", address: "Brgy. Balanti-an Balasan, Iloilo", status: "RENEWED" },
+                    { name: "Banate Branch-Lite Unit", lessor: "ALMA BACONGON", terms: "1 YEAR", effectivity: "2025-02-01", expiration: "2026-07-31", address: "BRGY. ALACAYGAN BANATE ILOILO", status: "NEARLY EXPIRE" },
+                    { name: "Banga Branch-Lite Unit", lessor: "LALAINE RETIRO", terms: "1 year", effectivity: "2025-10-01", expiration: "2026-09-30", address: "Linabuan Sur, Banga, Aklan", status: "RENEWED" },
+                    { name: "Barotac Nuevo Branch-Lite Unit", lessor: "ERMELO BITO-ONON", terms: "1 year", effectivity: "2025-10-01", expiration: "2026-09-30", address: "Brgy. Ilaya Poblacion, Barotac Nuevo, Iloilo", status: "RENEWED" },
+                    { name: "Barotac Viejo Branch-Lite Unit", lessor: "ROMEO P. VILLOTE", terms: "1 YEAR", effectivity: "2025-07-01", expiration: "2026-06-30", address: "TUPAS POBLACION BAROTAC VIEJO", status: "NEARLY EXPIRE" },
+                    { name: "Boracay Aklan Branch-Lite Unit", lessor: "DANILO L.YAP", terms: "1 YEAR", effectivity: "2026-05-15", expiration: "2027-05-14", address: "BRGY. BALABAG BORACAY MALAY, AKLAN", status: "RENEWED" },
+                    { name: "Buenavista Branch-Lite Unit", lessor: "HANDUMANAN SY.", terms: "1 year", effectivity: "2025-10-01", expiration: "2026-09-30", address: "Brgy. New Poblacion, Buenavista, Guimaras", status: "RENEWED" },
+                    { name: "Bugasong Branch-Lite Unit", lessor: "PINKY MARIWA", terms: "1 YEAR", effectivity: "2025-08-15", expiration: "2026-08-14", address: "BRGY ILAYA BUGASONG", status: "RENEWED" },
+                    { name: "Cabatuan Branch-Lite Unit", lessor: "JOSE NORMAN R. UMADHAY", terms: "1 YEAR", effectivity: "2026-04-15", expiration: "2027-04-14", address: "BRGY. ZONE 6, CABTUAN ILOILO", status: "RENEWED" },
+                    { name: "Calinog Branch-Lite Unit", lessor: "LAY ANN A. CARAELE", terms: "1 YEAR", effectivity: "2025-08-01", expiration: "2026-07-31", address: "BRGY. POBLACION RIZAL ILAWOD CALINOG", status: "NEARLY EXPIRE" },
+                    { name: "Carles Branch-Lite Unit", lessor: "GILBERT SORONGON", terms: "1 year", effectivity: "2025-11-15", expiration: "2026-11-14", address: "Pacipico Cabuyoc St. Poblacion, Carles, Iloilo", status: "RENEWED" },
+                    { name: "Caticlan Branch-Lite Unit", lessor: "LENA VILLAR", terms: "1 year", effectivity: "2026-01-01", expiration: "2026-12-31", address: "Brgy. Caticlan Malay, Aklan", status: "RENEWED" },
+                    { name: "Concepcion Branch-Lite Unit", lessor: "JESSA MAY MANDERICO", terms: "1 year", effectivity: "2025-10-01", expiration: "2026-09-30", address: "Brgy. Poblacion, Concepcion, Iloilo", status: "RENEWED" },
+                    { name: "Cuartero Branch-Lite Unit", lessor: "LEA PIMENTEL", terms: "1 year", effectivity: "2025-12-01", expiration: "2026-11-30", address: "Brgy. Poblacion Takas, Cuartero, Capiz", status: "RENEWED" },
+                    { name: "Culasi Branch-Lite Unit", lessor: "HENRY IMPORTANTE", terms: "1 YEAR", effectivity: "2026-02-01", expiration: "2027-01-31", address: "CENTRO POBLACION CULASI ANTIQUE", status: "RENEWED" },
+                    { name: "Culuya Branch- Lite Unit", lessor: "BIENVINIDO RENDON JR.", terms: "1 year", effectivity: "2025-11-03", expiration: "2026-11-02", address: "Poblacion, Caluya, Antique", status: "RENEWED" },
+                    { name: "Dingle Branch-Lite Unit", lessor: "ELSA MALEJAN", terms: "1 YEAR", effectivity: "2025-06-03", expiration: "2026-06-02", address: "BRGY. SAN MATIAS DINGLE, ILOILO CITY", status: "NEARLY EXPIRE" },
+                    { name: "Dueñas Branch-Lite Unit", lessor: "PHILIP L. LAYSON", terms: "1 YEAR", effectivity: "2025-07-01", expiration: "2026-06-30", address: "POBLACION D, DUENAS", status: "NEARLY EXPIRE" },
+                    { name: "Dumalag Branch-Lite Unit", lessor: "GLYNDA C. LANGUIDO", terms: "1 YEAR", effectivity: "2026-06-01", expiration: "2027-05-31", address: "CONSOLACION ST. POBLACION DUMALAG", status: "RENEWED" },
+                    { name: "Dumangas Branch-Lite Unit", lessor: "ARLENE S. TORRE", terms: "1 YEAR", effectivity: "2026-03-01", expiration: "2027-02-28", address: "5TH AVENUE, BRGY. JARDIN DUMANGAS", status: "RENEWED" },
+                    { name: "Dumarao Branch-Lite Unit", lessor: "RAMIL BULLAG", terms: "1 year", effectivity: "2025-09-15", expiration: "2026-09-14", address: "Poblacion Ilaya, Dumarao, Capiz", status: "RENEWED" },
+                    { name: "Estancia Branch-Lite Unit", lessor: "JONARD R. CASTILLO", terms: "3 MONTHS", effectivity: "2026-03-03", expiration: "2026-07-02", address: "BGRY. TABU-AN ESTANCIA ,ILOILO", status: "NEARLY EXPIRE" },
+                    { name: "Guimbal Branch-Lite Unit", lessor: "RAFAEL LEMONCITO", terms: "1 YEAR", effectivity: "2025-08-01", expiration: "2026-01-02", address: "RIZAL TUGUISAN GUIMBAL ILOILO", status: "NEARLY EXPIRE" },
+                    { name: "Hamtic Branch-Lite Unit", lessor: "JOSEFINA PONGYAN", terms: "1 year", effectivity: "2025-11-01", expiration: "2026-10-31", address: "Poblacion IV, Hamtic, Antique", status: "RENEWED" },
+                    { name: "Ibajay Branch-Lite Unit", lessor: "ANISIL CONANAN", terms: "6 MONTHS", effectivity: "2026-01-01", expiration: "2026-06-30", address: "POBLACION IBAJAY", status: "NEARLY EXPIRE" },
+                    { name: "Igbaras Branch-Lite Unit", lessor: "FLORDELIZA E. ROBRIGADO", terms: "1 YEAR", effectivity: "2025-06-15", expiration: "2026-06-14", address: "PB SAAVEDRA ST., BRGY. IGBARAS", status: "NEARLY EXPIRE" },
+                    { name: "Ivisan Branch-Lite Unit", lessor: "GARY V. FACUNDO", terms: "1 YEAR", effectivity: "2026-02-01", expiration: "2027-01-31", address: "POBLACION NORTE, IVISAN CAPIZ", status: "RENEWED" },
+                    { name: "Jamindan Branch-Lite Unit", lessor: "NESTOR V. VIPINOSA", terms: "1 YEAR", effectivity: "2026-03-01", expiration: "2027-02-28", address: "POBLACION JAMIDAN CAPIZ", status: "RENEWED" },
+                    { name: "Janiuay Branch-Lite Unit", lessor: "ROLLY P. ALDABA", terms: "6 MONTHS", effectivity: "2026-01-15", expiration: "2026-07-14", address: "BRGY. SAN JULIAN JANIUAY ILOILO", status: "NEARLY EXPIRE" },
+                    { name: "Jordan Guimaras Branch-Lite Unit", lessor: "SUSIE MARIE P. BONDAD", terms: "1 YEAR", address: "SAN MIGUEL , JORDAN", status: "RENEWED" },
+                    { name: "Kalibo Branch-Lite Unit", lessor: "ENGR. GILDO C. MATIONG", terms: "1 YEAR", effectivity: "2025-07-01", expiration: "2026-06-30", address: "ROXAS AVE. EXT. ANDAGAO KALIBO", status: "NEARLY EXPIRE" },
+                    { name: "Lambunao Branch-Lite Unit", lessor: "CLARISSA P. LAVILLA", terms: "1 YEAR", effectivity: "2026-01-01", expiration: "2026-12-31", address: "POBLACION ILAWOD, LAMBUANAO", status: "RENEWED" },
+                    { name: "Lauaan Branch-Lite Unit", lessor: "EUNICE LABANON", terms: "1 year", effectivity: "2025-08-01", expiration: "2026-07-31", address: "Poblacion. Laua-an, Antique", status: "RENEWED" },
+                    { name: "Lemery Branch-Lite Unit", lessor: "JEANNIE A. CANDELARIO", terms: "1 YEAR", effectivity: "2026-02-01", expiration: "2027-01-31", address: "POBLACION SOUTH EAST ZONE, LEMERY", status: "RENEWED" },
+                    { name: "Leon Branch-Lite Unit", lessor: "JAIME CAMIT/ ELISA CAMIT", terms: "1 YEAR", effectivity: "2026-03-15", expiration: "2027-03-14", address: "CABALFIN ST. BRGY. POBLACION LEON", status: "RENEWED" },
+                    { name: "Ma-ayon Branch-Lite Unit", lessor: "KIM P. DARADAR", terms: "1 YEAR", effectivity: "2026-03-01", expiration: "2027-02-28", address: "POBLACION TABUC, MAAYON CAPIZ", status: "RENEWED" },
+                    { name: "Makato Branch-Lite Unit", lessor: "VIRGILITA QUIRINO", terms: "1 year", effectivity: "2025-09-15", expiration: "2026-09-14", address: "Dumga, Makato, Aklan", status: "RENEWED" },
+                    { name: "Malinao Branch-Lite Unit", lessor: "LYDENIA I. SANTIAGO", terms: "1 YEAR", effectivity: "2026-03-17", expiration: "2027-03-16", address: "SANTIAGO ST., MALINAO, AKLAN", status: "RENEWED" },
+                    { name: "Mambusao Branch-Lite Unit", lessor: "CORA K. MAMBUSAO", terms: "1 YEAR", effectivity: "2026-04-15", expiration: "2027-04-14", address: "POBLACION TABUC MAMBUSAO", status: "RENEWED" },
+                    { name: "Mandurriao Branch-Lite Unit", lessor: "DOROTHY A. CANTOMAYOR", terms: "1 YEAR", effectivity: "2025-07-15", expiration: "2026-07-14", address: "GUZMAN ST., HIBAO-AN, MANDURRIAO", status: "NEARLY EXPIRE" },
+                    { name: "Miag-ao Branch-Lite Unit", lessor: "CANDELARIA F. MULA", terms: "6 MONTHS", effectivity: "2026-01-01", expiration: "2026-06-30", address: "BRGY. BAYBAY NORTE, MIAGAO", status: "NEARLY EXPIRE" },
+                    { name: "Molo Branch-Lite Unit", lessor: "FLORENCIA ROJAS", terms: "1 year", effectivity: "2025-11-01", expiration: "2026-10-31", address: "Brgy. South San Jose, Molo, Iloilo City", status: "RENEWED" },
+                    { name: "New Lucena Branch-Lite Unit", lessor: "ZENDIA B GALILEA", terms: "1 YEAR", effectivity: "2025-09-01", expiration: "2026-08-31", address: "Brgy. Poblacion , New Lucena Iloilo", status: "NEARLY EXPIRE" },
+                    { name: "New Washington Branch-Lite Unit", lessor: "MELBA LEGASPI", terms: "1 year", effectivity: "2025-07-15", expiration: "2026-07-14", address: "Brgy. Tambak, New Washington, Aklan", status: "RENEWED" },
+                    { name: "Nueva Valencia Branch-Lite Unit", lessor: "EMMELINE G. SHIRK", terms: "1 YEAR", effectivity: "2026-02-01", expiration: "2027-01-31", address: "BRGY. POBLACION NUEVA VALENCIA GUIMARAS", status: "RENEWED" },
+                    { name: "Numancia Branch-Lite Unit", lessor: "LANGUINBANWA EAST, NUMANCIA AKLAN", status: "RENEWED" },
+                    { name: "Oton Branch-Lite Unit", lessor: "ARTEMIO P. CLAVEL", terms: "1 YEAR", effectivity: "2026-06-01", expiration: "2027-05-31", address: "POBLACION NORTH OTON, ILOILO", status: "RENEWED" },
+                    { name: "Panay Branch-Lite Unit", lessor: "LUCIA B. BERMEJO", terms: "1 YEAR", effectivity: "2026-03-15", expiration: "2027-03-14", address: "POBLACION ILAWOD, PANAY", status: "RENEWED" },
+                    { name: "Pandan Branch-Lite Unit", lessor: "FRANK RODILLION", terms: "1 YEAR", effectivity: "2026-07-01", expiration: "2027-06-30", address: "DIONELA, PANADAN ANTIQUE", status: "RENEWED" },
+                    { name: "Panit-an Branch-Lite Unit", lessor: "GRESILBA D. DERAY", terms: "1 YEAR", effectivity: "2026-02-01", expiration: "2027-01-31", address: "POBLACION ILAWOD, PANIT AN", status: "RENEWED" },
+                    { name: "Passi Branch-Lite Unit", lessor: "DEBBIE P. JOVER", terms: "1 YEAR", effectivity: "2025-10-15", expiration: "2026-10-14", address: "COMMONWEALTH DRIVE PASSI CITY", status: "RENEWED" },
+                    { name: "Patnongon Branch-Lite Unit", lessor: "ALFREDO PALANOG JR.", terms: "1 year", effectivity: "2025-08-01", expiration: "2026-07-31", address: "Real St. Poblacion, Patnongon, Antique", status: "RENEWED" },
+                    { name: "Pavia Branch-Lite Unit", lessor: "FE FERRIOL", terms: "1 year", effectivity: "2025-10-01", expiration: "2026-09-30", address: "Brgy. Mali-ao Pavia, Iloilo City", status: "RENEWED" },
+                    { name: "Pontevedra Branch-Lite Unit", lessor: "OFELIA INOCENCIO", terms: "1 year", effectivity: "2025-08-01", expiration: "2026-07-31", address: "Abucayan Rizal, Pontevedra, Capiz", status: "RENEWED" },
+                    { name: "Pototan Branch-Lite Unit", lessor: "HELEN BUEN", terms: "6 MONTHS", effectivity: "2026-05-15", expiration: "2026-11-14", address: "GUANCO ST., POTOTAN ILOILO", status: "RENEWED" },
+                    { name: "President Roxas Branch-Lite Unit", lessor: "RAMIEL REY R. BUENVENIDA", terms: "1 YEAR", effectivity: "2025-08-03", expiration: "2026-08-02", address: "POBLACION PRESIDENT ROXAS, CAPIZ", status: "NEARLY EXPIRE" },
+                    { name: "San Enrique Branch-Lite Unit", lessor: "MARLON BIÑAS", terms: "1 year", effectivity: "2025-09-01", expiration: "2026-08-31", address: "Brgy. Poblacion Ilaya, San Enrique, Iloilo", status: "RENEWED" },
+                    { name: "San Joaquin Branch-Lite Unit", lessor: "MA. LUISA SANTOCIDES", terms: "3 MONTHS", effectivity: "2025-04-01", expiration: "2026-06-30", address: "PUROK 3, POBLACION, SAN JOAQUIN, ILOILO", status: "NEARLY EXPIRE" },
+                    { name: "San Jose Branch-Lite Unit", lessor: "HUBLAG EVELIO INC-EDIONE FEBRERO", terms: "1 year", effectivity: "2025-08-18", expiration: "2026-08-17", address: "Nietes St. San Jose De Buenavista Antique", status: "RENEWED" },
+                    { name: "San Miguel Branch-Lite Unit", lessor: "MERLA F. BENDICION", terms: "1 YEAR", effectivity: "2025-06-01", expiration: "2026-05-31", address: "RV SANCHEZ ST., SAN MIGUEL, ILOILO", status: "NEARLY EXPIRE" },
+                    { name: "Sapian Branch-Lite Unit", lessor: "ROVENEL OBLIGAR", terms: "1 year", effectivity: "2025-09-15", expiration: "2026-09-14", address: "Brgy. Bilao Sapi-an Capiz,", status: "RENEWED" },
+                    { name: "Sara Branch-Lite Unit", lessor: "MA. LYNE GOLINGAY", terms: "1 YEAR", effectivity: "2025-07-08", expiration: "2026-07-07", address: "TADY ST. SARA, ILOILO", status: "NEARLY EXPIRE" },
+                    { name: "Sibalom Branch-Lite Unit", lessor: "ALDIN SALDE", terms: "1 year", effectivity: "2025-10-01", expiration: "2026-09-30", address: "Rojo St. Distric IV, Sibalom, Antique", status: "RENEWED" },
+                    { name: "Sibunag Guimaras Branch-Lite Unit", lessor: "ROWENA NIONES", terms: "1 year", effectivity: "2025-10-16", expiration: "2026-10-15", address: "Sitio Liningwan Brgy. Maabay, Guimaras", status: "RENEWED" },
+                    { name: "Talisay City Branch-Lite Unit", lessor: "ALFREDO GOCHANGCO", terms: "6 MONTHS", effectivity: "2026-06-15", expiration: "2026-11-14", address: "137 Aguinaldo St. Poblacion, Tibiao, Antique", status: "RENEWED" },
+                    { name: "Tapaz Branch-Lite Unit", lessor: "CRILLO G. GALLAZA", terms: "1 YEAR", effectivity: "2026-04-01", expiration: "2027-03-31", address: "SAN GERONIMO ST., POBLACION ILAYA TAPAZ", status: "RENEWED" },
+                    { name: "Tibiao Branch-Lite Unit", lessor: "CELIA LIM", terms: "1 year", effectivity: "2025-11-01", expiration: "2026-10-31", address: "137 Aguinaldo St. Poblacion, Tibiao, Antique", status: "RENEWED" },
+                    { name: "Tobias Fornier Branch-Lite Unit", lessor: "MONALIZA A. ABIERA", terms: "3 YEARS", effectivity: "2026-06-15", expiration: "2027-06-14", address: "RIZAL ST., TOBIAS FORNIER", status: "RENEWED" },
+                    { name: "Zarraga Branch-Lite Unit", lessor: "ROWENA GRINN CAMESERIA", terms: "1 YEAR", effectivity: "2026-01-01", expiration: "2026-12-31", address: "REAL ST. BRGY. MALUNANG ZARRAGA", status: "RENEWED" }
+                ];
+
+                leaseData = [...branches, ...blus].map((item, index) => ({
+                    id: `lease-${index}`, ...item, hasFile: false, fileName: "", url: ""
+                }));
+                localStorage.setItem('LBRB_LEASE_DB', JSON.stringify(leaseData));
+            }
+
+            if (localStorage.getItem('LBRB_BRM_DB')) {
+                brmData = JSON.parse(localStorage.getItem('LBRB_BRM_DB'));
+            } else {
+                const brTitles = {
+                    1: "BOARD OF DIRECTORS RESOLUTION DECLARING CASH DIVIDENDS",
+                    2: "APPROVAL OF THE REVISED CRECOM CHARTER",
+                    13: "APPROVAL OF REVISED SDID MANUAL",
+                    112: "RELOCATION OF SAN JOAQUIN BRANCH LITE UNIT",
+                    123: "RELOCATION OF BAROTAC VIEJO"
+                };
+
+                for(let i = 1; i <= 127; i++) {
+                    brmData.push({
+                        id: `brm-${i}`, brNo: i, title: brTitles[i] || "--- [TEMPLATE PROFILE] ---",
+                        dateReceived: brTitles[i] ? "2026-04-29" : "", remarks: brTitles[i] ? "Scan and Filed" : "",
+                        hasFile: false, fileName: "", url: ""
+                    });
+                }
+                localStorage.setItem('LBRB_BRM_DB', JSON.stringify(brmData));
+            }
+
+            if (localStorage.getItem('LBRB_MANUALS_DB')) {
+                manualsData = JSON.parse(localStorage.getItem('LBRB_MANUALS_DB'));
+            } else {
+                manualsData = [
+                    { id: 'm-1', title: 'AML/CFT Compliance Operational Blueprint', dateReceived: '2026-01-15', version: 'V4.2', hasFile: false, fileName: "", url: '' }
+                ];
+                localStorage.setItem('LBRB_MANUALS_DB', JSON.stringify(manualsData));
+            }
+        }
+
+        function updateDashboardCounters() {
+            document.getElementById('dash-lease-count').innerText = `${leaseData.length} Active Contracts`;
+            document.getElementById('dash-expiry-count').innerText = `${leaseData.filter(x => x.status === "NEARLY EXPIRE").length} Contracts`;
+            document.getElementById('dash-brm-count').innerText = `${brmData.filter(x => x.title !== "--- [TEMPLATE PROFILE] ---").length} Formatted Rows`;
+        }
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`section-${tabId}`).classList.remove('hidden');
+            
+            document.querySelectorAll('aside nav button').forEach(btn => {
+                btn.classList.remove('bg-brandBlue', 'text-white');
+                btn.classList.add('text-slate-400', 'hover:bg-slate-800', 'hover:text-slate-200');
+            });
+            document.getElementById(`tab-btn-${tabId}`).classList.add('bg-brandBlue', 'text-white');
+        }
+
+        // --- PIPELINE MATRIX RUNNERS ---
+        function executeLeasePipeline() {
+            leaseFilterValue = document.getElementById('search-lease').value.toLowerCase().trim();
+            let processedData = leaseData.filter(item => {
+                return (item.name || '').toLowerCase().includes(leaseFilterValue) ||
+                       (item.lessor || '').toLowerCase().includes(leaseFilterValue) ||
+                       (item.status || '').toLowerCase().includes(leaseFilterValue);
+            });
+
+            const key = leaseSortConfig.key;
+            const multiplier = leaseSortConfig.asc ? 1 : -1;
+            processedData.sort((a, b) => (a[key] || '').toString().localeCompare((b[key] || '').toString(), undefined, {numeric:true}) * multiplier);
+
+            renderLeaseTable(processedData);
+            updateSortIndicators('lease', leaseSortConfig);
+            runLeaseExpirationCheck();
+        }
+
+        function toggleLeaseSort(columnKey) {
+            leaseSortConfig.asc = leaseSortConfig.key === columnKey ? !leaseSortConfig.asc : true;
+            leaseSortConfig.key = columnKey;
+            executeLeasePipeline();
+        }
+
+        function renderLeaseTable(dataset) {
+            const tbody = document.getElementById('lease-table-body');
+            tbody.innerHTML = '';
+            dataset.forEach(item => {
+                const statusClass = item.status === 'RENEWED' ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-brandOrange border border-orange-200';
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-bold text-slate-900">${item.name || '—'}</td>
+                        <td class="py-3 px-4 text-slate-500">${item.lessor || '—'}</td>
+                        <td class="py-3 px-4">${item.terms || '—'}</td>
+                        <td class="py-3 px-4 font-mono text-[11px]">${item.effectivity || '—'}</td>
+                        <td class="py-3 px-4 font-mono text-[11px]">${item.expiration || '—'}</td>
+                        <td class="py-3 px-4 text-[11px] text-slate-500 max-w-xs truncate">${item.address || '—'}</td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${statusClass}">${item.status || '—'}</span></td>
+                        <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap no-print">
+                            <button onclick="openViewer('lease', '${item.id}')" class="text-brandBlue hover:text-blue-800 p-1"><i class="fa-solid fa-eye"></i></button>
+                            <button onclick="openEditModal('lease', '${item.id}')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-pen-to-square"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function executeBrmPipeline() {
+            brmFilterValue = document.getElementById('search-brm').value.toLowerCase().trim();
+            let processedData = brmData.filter(item => (item.title || '').toLowerCase().includes(brmFilterValue));
+            
+            const key = brmSortConfig.key;
+            const multiplier = brmSortConfig.asc ? 1 : -1;
+            
+            processedData.sort((a, b) => {
+                if (key === 'brNo') {
+                    return (a.brNo - b.brNo) * multiplier;
+                }
+                return (a[key] || '').toString().localeCompare((b[key] || '').toString(), undefined, {numeric:true}) * multiplier;
+            });
+
+            renderBrmTable(processedData);
+            updateSortIndicators('brm', brmSortConfig);
+        }
+
+        function toggleBrmSort(columnKey) {
+            brmSortConfig.asc = brmSortConfig.key === columnKey ? !brmSortConfig.asc : true;
+            brmSortConfig.key = columnKey;
+            executeBrmPipeline();
+        }
+
+        function renderBrmTable(dataset) {
+            const tbody = document.getElementById('brm-table-body');
+            tbody.innerHTML = '';
+            dataset.forEach(item => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-bold font-mono text-brandBlue">BR No. ${item.brNo}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">${item.title}</td>
+                        <td class="py-3 px-4 text-slate-500 font-mono">${item.dateReceived || '—'}</td>
+                        <td class="py-3 px-4"><span class="text-xs text-slate-600 font-mono">${item.remarks || 'Pending Data Intake'}</span></td>
+                        <td class="py-3 px-4 text-center space-x-2 whitespace-nowrap no-print">
+                            <button onclick="openViewer('brm', '${item.id}')" class="text-brandBlue hover:text-blue-800 p-1"><i class="fa-solid fa-eye"></i></button>
+                            <button onclick="openEditModal('brm', '${item.id}')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-pen-to-square"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function executeManualsPipeline() {
+            manualsFilterValue = document.getElementById('search-manuals').value.toLowerCase().trim();
+            let processedData = manualsData.filter(item => item.title.toLowerCase().includes(manualsFilterValue));
+            renderManualsTable(processedData);
+        }
+
+        function renderManualsTable(dataset) {
+            const tbody = document.getElementById('manuals-table-body');
+            tbody.innerHTML = '';
+            dataset.forEach(item => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-bold text-slate-900">${item.title}</td>
+                        <td class="py-3 px-4 font-mono text-slate-500">${item.dateReceived}</td>
+                        <td class="py-3 px-4 font-bold text-brandOrange">${item.version}</td>
+                        <td class="py-3 px-4 text-center space-x-2 whitespace-nowrap no-print">
+                            <button onclick="openViewer('manuals', '${item.id}')" class="text-brandBlue hover:text-blue-800 p-1"><i class="fa-solid fa-eye"></i></button>
+                            <button onclick="openEditModal('manuals', '${item.id}')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-pen-to-square"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function updateSortIndicators(prefix, config) {
+            document.querySelectorAll(`[id^="sort-icon-${prefix}-"]`).forEach(i => i.innerHTML = '');
+            const target = document.getElementById(`sort-icon-${prefix}-${config.key}`);
+            if (target) target.innerHTML = config.asc ? '<i class="fa-solid fa-chevron-up"></i>' : '<i class="fa-solid fa-chevron-down"></i>';
+        }
+
+        function handleFileSelection(inputElement) {
+            if (inputElement.files && inputElement.files[0]) {
+                temporaryBlobObject = inputElement.files[0];
+                temporaryFileName = inputElement.files[0].name;
+            }
+        }
+
+        // --- VIEWER WINDOW MANAGEMENT ---
+        async function openViewer(module, id) {
+            let record = [...leaseData, ...brmData, ...manualsData].find(x => x.id === id);
+            if (!record) return;
+
+            document.getElementById('viewer-title').innerText = record.name || record.title || `BR No. ${record.brNo}`;
+            document.getElementById('viewer-meta').innerHTML = `<div><strong>Status Details:</strong> ${record.status || record.remarks || 'Logged'}</div>`;
+
+            if (record.url) {
+                document.getElementById('viewer-link-display').innerHTML = `<a href="${record.url}" target="_blank" class="text-blue-600 hover:underline"><i class="fa-solid fa-arrow-up-right-from-square"></i> Launch URL Link</a>`;
+            } else {
+                document.getElementById('viewer-link-display').innerHTML = `<span class="text-slate-400 italic">No URL linked</span>`;
+            }
+
+            if (activeObjectURL) URL.revokeObjectURL(activeObjectURL);
+            const container = document.getElementById('viewer-preview-container');
+            
+            if (record.hasFile) {
+                const blob = await getBinaryBlobFromIndexedDB(record.id);
+                if (blob) {
+                    activeObjectURL = URL.createObjectURL(blob);
+                    container.innerHTML = `<iframe src="${activeObjectURL}" class="w-full h-full bg-white rounded-xl"></iframe>`;
+                    document.getElementById('viewer-file-status').innerText = `Active Payload: ${record.fileName}`;
+                }
+            } else {
+                container.innerHTML = `<div class="text-slate-400 text-xs">No attached file object stream</div>`;
+                document.getElementById('viewer-file-status').innerText = "Empty local storage block.";
+            }
+
+            document.getElementById('viewer-drawer').classList.remove('translate-x-full');
+        }
+
+        function closeViewer() {
+            document.getElementById('viewer-drawer').classList.add('translate-x-full');
+        }
+
+        // --- MODAL HOOKS: INTENSIVE RECORD INTAKES ---
+
+        // 1. INTAKE FOR LEASE CONTRACTS
+        function openNewLeaseModal() {
+            temporaryBlobObject = null;
+            temporaryFileName = "";
+            const container = document.getElementById('modal-fields-container');
+            document.getElementById('modal-heading').innerText = `Log Incoming Lease Contract Data`;
+
+            container.innerHTML = `
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Branch / BLU Entity Name</label>
+                <input type="text" id="new-lease-name" placeholder="e.g., PASSI BRANCH" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Lessor Full Name</label>
+                <input type="text" id="new-lease-lessor" placeholder="e.g., JOHN DOE" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Duration Contract Terms</label>
+                <input type="text" id="new-lease-terms" placeholder="e.g., 5 years" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Effectivity Date</label>
+                    <input type="date" id="new-lease-effectivity" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Expiration Date</label>
+                    <input type="date" id="new-lease-expiration" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                </div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Corporate Physical Address</label>
+                <input type="text" id="new-lease-address" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Compliance Status Matrix</label>
+                <select id="new-lease-status" class="w-full border border-slate-200 rounded-lg p-2 text-sm bg-white focus:outline-brandBlue">
+                    <option value="RENEWED">RENEWED</option>
+                    <option value="NEARLY EXPIRE">NEARLY EXPIRE</option>
+                </select></div>
+                <div class="pt-2 border-t border-slate-100"><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Attach Link URL Hyperlink</label>
+                <input type="url" id="new-lease-url" placeholder="https://example.com/share" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Upload Scanned Document File Stream Attachment</label>
+                <input type="file" onchange="handleFileSelection(this)" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-100"></div>
+            `;
+
+            document.getElementById('modal-save-btn').onclick = async () => {
+                const name = document.getElementById('new-lease-name').value.trim();
+                const lessor = document.getElementById('new-lease-lessor').value.trim();
+                if(!name || !lessor) return alert('Branch name and Lessor parameters are required.');
+
+                const newId = `lease-${Date.now()}`;
+                if (temporaryBlobObject) await saveBinaryBlobToIndexedDB(newId, temporaryBlobObject);
+
+                leaseData.push({
+                    id: newId, name, lessor,
+                    terms: document.getElementById('new-lease-terms').value,
+                    effectivity: document.getElementById('new-lease-effectivity').value,
+                    expiration: document.getElementById('new-lease-expiration').value,
+                    address: document.getElementById('new-lease-address').value,
+                    status: document.getElementById('new-lease-status').value,
+                    url: document.getElementById('new-lease-url').value || '',
+                    hasFile: !!temporaryBlobObject, fileName: temporaryFileName
+                });
+
+                localStorage.setItem('LBRB_LEASE_DB', JSON.stringify(leaseData));
+                executeLeasePipeline();
+                updateDashboardCounters();
+                closeModal();
+            };
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        // 2. INTAKE FOR BOARD RESOLUTIONS
+        function openNewBrmModal() {
+            temporaryBlobObject = null;
+            temporaryFileName = "";
+            const container = document.getElementById('modal-fields-container');
+            document.getElementById('modal-heading').innerText = `Log New Board Resolution Record Entry`;
+
+            container.innerHTML = `
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Resolution Number (BR Index #)</label>
+                <input type="number" id="new-brm-no" placeholder="e.g., 128" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Resolution Title & Legislation Context</label>
+                <textarea id="new-brm-title" placeholder="Describe the corporate governance action legislation context..." class="w-full border border-slate-200 rounded-lg p-2 text-sm h-20 focus:outline-brandBlue"></textarea></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Date Received</label>
+                <input type="date" id="new-brm-date" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">System Remarks</label>
+                <input type="text" id="new-brm-remarks" placeholder="e.g., Scanned and Certified" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div class="pt-2 border-t border-slate-100"><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Attach Link URL Hyperlink</label>
+                <input type="url" id="new-brm-url" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Upload Scanned Document File Stream Attachment</label>
+                <input type="file" onchange="handleFileSelection(this)" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-100"></div>
+            `;
+
+            document.getElementById('modal-save-btn').onclick = async () => {
+                const brNo = parseInt(document.getElementById('new-brm-no').value);
+                const title = document.getElementById('new-brm-title').value.trim();
+                if(!brNo || !title) return alert('Resolution Index Number and content title parameters are required.');
+
+                const newId = `brm-${Date.now()}`;
+                if (temporaryBlobObject) await saveBinaryBlobToIndexedDB(newId, temporaryBlobObject);
+
+                brmData.push({
+                    id: newId, brNo, title,
+                    dateReceived: document.getElementById('new-brm-date').value || new Date().toISOString().split('T')[0],
+                    remarks: document.getElementById('new-brm-remarks').value || 'Scan and Filed',
+                    url: document.getElementById('new-brm-url').value || '',
+                    hasFile: !!temporaryBlobObject, fileName: temporaryFileName
+                });
+
+                localStorage.setItem('LBRB_BRM_DB', JSON.stringify(brmData));
+                executeBrmPipeline();
+                updateDashboardCounters();
+                closeModal();
+            };
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        // 3. EDIT OVERRIDES PIPELINE FOR EXISTING DATA
+        function openEditModal(module, id) {
+            let record;
+            if (module === 'lease') record = leaseData.find(x => x.id === id);
+            if (module === 'brm') record = brmData.find(x => x.id === id);
+            if (module === 'manuals') record = manualsData.find(x => x.id === id);
+
+            temporaryBlobObject = null;
+            temporaryFileName = "";
+            const container = document.getElementById('modal-fields-container');
+            document.getElementById('modal-heading').innerText = `Modify System Configuration Record`;
+
+            let fieldsHTML = ``;
+            if (module === 'lease') {
+                fieldsHTML = `
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Entity Reference Name</label>
+                    <input type="text" id="edit-input-1" value="${record.name}" class="w-full border border-slate-200 rounded-lg p-2 text-sm bg-slate-100" readonly></div>
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Lessor Reference Contact</label>
+                    <input type="text" id="edit-input-2" value="${record.lessor}" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Effectivity Date</label>
+                        <input type="date" id="edit-input-effectivity" value="${record.effectivity || ''}" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                        <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Expiration Date</label>
+                        <input type="date" id="edit-input-expiration" value="${record.expiration || ''}" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                    </div>
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Compliance Status Matrix</label>
+                    <select id="edit-input-status" class="w-full border border-slate-200 rounded-lg p-2 text-sm bg-white focus:outline-brandBlue">
+                        <option value="RENEWED" ${record.status === 'RENEWED' ? 'selected' : ''}>RENEWED</option>
+                        <option value="NEARLY EXPIRE" ${record.status === 'NEARLY EXPIRE' ? 'selected' : ''}>NEARLY EXPIRE</option>
+                    </select></div>`;
+            } else if (module === 'brm') {
+                fieldsHTML = `
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Resolution Content</label>
+                    <textarea id="edit-input-1" class="w-full border border-slate-200 rounded-lg p-2 text-sm h-16 focus:outline-brandBlue">${record.title === '--- [TEMPLATE PROFILE] ---' ? '' : record.title}</textarea></div>
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Remarks</label>
+                    <input type="text" id="edit-input-2" value="${record.remarks}" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>`;
+            } else {
+                fieldsHTML = `
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Manual Handbook Title</label>
+                    <input type="text" id="edit-input-1" value="${record.title}" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                    <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Operational Version</label>
+                    <input type="text" id="edit-input-2" value="${record.version}" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>`;
+            }
+
+            fieldsHTML += `
+                <div class="pt-2 border-t border-slate-100"><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Attach URL Hyperlink</label>
+                <input type="url" id="edit-universal-url" value="${record.url || ''}" class="w-full border border-slate-200 rounded-lg p-2 text-sm focus:outline-brandBlue"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Upload Scanned Document File Attachment</label>
+                <input type="file" onchange="handleFileSelection(this)" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-100"></div>`;
+
+            container.innerHTML = fieldsHTML;
+            document.getElementById('modal-save-btn').onclick = () => { commitChangesToStorage(module, id); };
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        // 4. LOG OPERATIONS MANUAL MANUAL INTAKE
+        function openNewManualModal() {
+            temporaryBlobObject = null;
+            temporaryFileName = "";
+            const container = document.getElementById('modal-fields-container');
+            document.getElementById('modal-heading').innerText = `Log Received Manual System Intake`;
+            
+            container.innerHTML = `
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Manual Title</label>
+                <input type="text" id="new-manual-title" class="w-full border border-slate-200 rounded-lg p-2 text-sm"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Version Designation</label>
+                <input type="text" id="new-manual-version" class="w-full border border-slate-200 rounded-lg p-2 text-sm"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Attach Link URL</label>
+                <input type="url" id="new-manual-url" class="w-full border border-slate-200 rounded-lg p-2 text-sm"></div>
+                <div><label class="block text-xs font-bold text-slate-500 uppercase mb-1">Select File Stream Object</label>
+                <input type="file" onchange="handleFileSelection(this)" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-100"></div>`;
+
+            document.getElementById('modal-save-btn').onclick = async () => {
+                const title = document.getElementById('new-manual-title').value;
+                if(!title) return alert('Title parameter required');
+
+                const newId = `m-${Date.now()}`;
+                if (temporaryBlobObject) await saveBinaryBlobToIndexedDB(newId, temporaryBlobObject);
+
+                manualsData.push({
+                    id: newId, title: title, dateReceived: new Date().toISOString().split('T')[0],
+                    version: document.getElementById('new-manual-version').value || 'V1.0',
+                    url: document.getElementById('new-manual-url').value || '',
+                    hasFile: !!temporaryBlobObject, fileName: temporaryFileName
+                });
+
+                localStorage.setItem('LBRB_MANUALS_DB', JSON.stringify(manualsData));
+                executeManualsPipeline();
+                closeModal();
+            };
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        async function commitChangesToStorage(module, id) {
+            let record;
+            if (module === 'lease') record = leaseData.find(x => x.id === id);
+            if (module === 'brm') record = brmData.find(x => x.id === id);
+            if (module === 'manuals') record = manualsData.find(x => x.id === id);
+
+            if(module === 'lease') {
+                record.lessor = document.getElementById('edit-input-2').value;
+                record.effectivity = document.getElementById('edit-input-effectivity').value; 
+                record.expiration = document.getElementById('edit-input-expiration').value;
+                record.status = document.getElementById('edit-input-status').value;
+            } else if (module === 'brm') {
+                record.title = document.getElementById('edit-input-1').value;
+                record.remarks = document.getElementById('edit-input-2').value;
+                if(record.title && !record.dateReceived) record.dateReceived = new Date().toISOString().split('T')[0];
+            } else if (module === 'manuals') {
+                record.title = document.getElementById('edit-input-1').value;
+                record.version = document.getElementById('edit-input-2').value;
+            }
+
+            record.url = document.getElementById('edit-universal-url').value;
+            
+            if(temporaryBlobObject) {
+                await saveBinaryBlobToIndexedDB(record.id, temporaryBlobObject);
+                record.hasFile = true;
+                record.fileName = temporaryFileName;
+            }
+
+            localStorage.setItem('LBRB_LEASE_DB', JSON.stringify(leaseData));
+            localStorage.setItem('LBRB_BRM_DB', JSON.stringify(brmData));
+            localStorage.setItem('LBRB_MANUALS_DB', JSON.stringify(manualsData));
+
+            if(module === 'lease') executeLeasePipeline();
+            if(module === 'brm') executeBrmPipeline();
+            if(module === 'manuals') executeManualsPipeline();
+
+            updateDashboardCounters();
+            closeModal();
+        }
+
+        function closeModal() { document.getElementById('edit-modal').classList.add('hidden'); }
+        function triggerGlobalPrint() { window.print(); }
+    </script>
+</body>
+</html>
